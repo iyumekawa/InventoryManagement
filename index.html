@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>請求・在庫管理Webアプリ</title>
+  <title>販売・在庫管理Webアプリ</title>
   <style>
     :root {
       --bg: #f6f8fa;
@@ -53,12 +53,15 @@
       background: #fff;
     }
     .container {
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 24px auto;
       padding: 0 16px;
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 20px;
+    }
+    .full-width {
+      grid-column: 1 / -1;
     }
     @media (max-width: 860px) {
       .container { grid-template-columns: 1fr; }
@@ -96,8 +99,18 @@
       align-items: end;
       margin-top: 12px;
     }
+    .search-form {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search-form input[type="text"] {
+      max-width: 320px;
+    }
     @media (max-width: 600px) {
       .row-form { grid-template-columns: 1fr; }
+      .search-form input[type="text"] { max-width: 100%; }
     }
     button {
       cursor: pointer;
@@ -134,6 +147,13 @@
       padding: 4px 8px;
       font-size: 0.8rem;
     }
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 0.8rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -144,14 +164,17 @@
       border-bottom: 1px solid var(--border);
       padding: 8px 6px;
       text-align: left;
+      vertical-align: middle;
     }
     th {
       background: #f6f8fa;
       font-weight: 600;
+      white-space: nowrap;
     }
     .num {
       text-align: right;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .summary {
       margin-top: 16px;
@@ -198,35 +221,25 @@
       color: var(--danger);
       border: 1px solid #ff8182;
     }
-    .invoice-box {
-      margin-top: 20px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 16px;
-      background: #fafbfc;
+    .history-meta {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
     }
     .muted {
       color: var(--muted);
       font-size: 0.85rem;
     }
-    @media print {
-      header, .no-print { display: none !important; }
-      body { background: #fff; }
-      .container {
-        display: block;
-        max-width: 100%;
-        margin: 0;
-        padding: 0;
-      }
-      .card { border: none; padding: 0; }
-      .invoice-box { border: 1px solid #000; background: #fff; }
-    }
   </style>
 </head>
 <body>
   <header>
-    <h1>請求・在庫管理Webアプリ</h1>
-    <div class="auth-bar no-print">
+    <h1>販売・在庫管理Webアプリ</h1>
+    <div class="auth-bar">
       <input type="password" id="passcodeInput" placeholder="合言葉を入力" autocomplete="off" />
       <button type="button" class="btn-primary" onclick="authenticateAndLoad()">認証して読込</button>
       <button type="button" class="btn-secondary" onclick="lockApp()">ロック</button>
@@ -234,13 +247,13 @@
   </header>
 
   <div class="container">
-    <!-- 左カラム：販売入力＆カート計算 -->
-    <section class="card no-print">
-      <h2>1. 販売入力・請求計算</h2>
+    <!-- 左カラム：販売入力＆金額計算 -->
+    <section class="card">
+      <h2>1. 販売入力・金額計算</h2>
 
       <div>
-        <label for="clientName">取引先名（必須）</label>
-        <input type="text" id="clientName" placeholder="例：株式会社サンプル" />
+        <label for="buyerName">購入者（必須）</label>
+        <input type="text" id="buyerName" placeholder="例：山田 太郎 / 株式会社サンプル" />
       </div>
 
       <div class="row-form">
@@ -259,34 +272,32 @@
         </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>商品名</th>
-            <th class="num">単価</th>
-            <th class="num">数量</th>
-            <th class="num">小計</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="cartBody">
-          <tr>
-            <td colspan="5" class="muted">商品が追加されていません</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>商品名</th>
+              <th class="num">単価</th>
+              <th class="num">数量</th>
+              <th class="num">小計</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="cartBody">
+            <tr>
+              <td colspan="5" class="muted">商品が追加されていません</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="summary">
         <div class="summary-line">
-          <span>小計（税抜）</span>
+          <span>小計</span>
           <span id="subtotalText">¥0</span>
         </div>
-        <div class="summary-line">
-          <span>消費税（10%）</span>
-          <span id="taxText">¥0</span>
-        </div>
         <div class="summary-total">
-          <span>請求合計（税込）</span>
+          <span>合計金額</span>
           <span id="totalText">¥0</span>
         </div>
       </div>
@@ -301,52 +312,85 @@
       <div id="statusMsg" class="status-msg"></div>
     </section>
 
-    <!-- 右カラム：在庫一覧＆請求書プレビュー -->
+    <!-- 右カラム：在庫一覧 -->
     <section class="card">
       <h2>2. 現在の在庫一覧</h2>
       <div class="muted">認証後にスプレッドシートの「商品マスタ」と同期します</div>
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>商品名</th>
-            <th class="num">単価</th>
-            <th class="num">在庫数</th>
-          </tr>
-        </thead>
-        <tbody id="stockBody">
-          <tr>
-            <td colspan="4" class="muted">未認証</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="invoice-box" id="invoicePreview">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <h3 style="margin:0; font-size:1rem;">請求書プレビュー</h3>
-          <button type="button" class="btn-secondary no-print" onclick="window.print()">印刷 / PDF保存</button>
-        </div>
-        <p class="muted" id="invMeta">未確定（売上確定後に請求番号と確定内容が反映されます）</p>
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>品目</th>
+              <th>ID</th>
+              <th>商品名</th>
               <th class="num">単価</th>
-              <th class="num">数量</th>
-              <th class="num">金額</th>
+              <th class="num">在庫数</th>
             </tr>
           </thead>
-          <tbody id="invItemsBody">
+          <tbody id="stockBody">
             <tr>
-              <td colspan="4" class="muted">明細なし</td>
+              <td colspan="4" class="muted">未認証</td>
             </tr>
           </tbody>
         </table>
-        <div class="summary">
-          <div class="summary-line"><span>小計</span><span id="invSubtotal">¥0</span></div>
-          <div class="summary-line"><span>消費税</span><span id="invTax">¥0</span></div>
-          <div class="summary-total"><span>合計金額</span><span id="invTotal">¥0</span></div>
-        </div>
+      </div>
+    </section>
+
+    <!-- 下部全幅：購入者別 販売履歴検索＆集計サマリー -->
+    <section class="card full-width">
+      <h2>3. 購入者別 販売履歴の検索・集計サマリー</h2>
+      <div class="search-form">
+        <input
+          type="text"
+          id="historyBuyerInput"
+          placeholder="購入者名を入力（空欄で全件対象）"
+          onkeydown="if (event.key === 'Enter') searchHistory();"
+        />
+        <button type="button" class="btn-primary" onclick="searchHistory()">履歴を検索</button>
+        <button type="button" class="btn-secondary" onclick="resetHistorySearch()">全件表示</button>
+      </div>
+
+      <h3 style="margin: 18px 0 6px; font-size: 0.98rem;">購入者別 集計サマリー（累計金額順）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>購入者</th>
+              <th class="num">購入回数</th>
+              <th class="num">累計金額</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="buyerSummaryBody">
+            <tr>
+              <td colspan="4" class="muted">集計データはありません</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin: 22px 0 6px; font-size: 0.98rem;">販売履歴一覧（最新100件）</h3>
+      <div class="history-meta">
+        <span id="historySummary" class="muted">合言葉認証後に「履歴を検索」を押してください。</span>
+        <span id="historyTotalSum" style="font-weight:700;"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>請求番号</th>
+              <th>販売日時</th>
+              <th>購入者</th>
+              <th>明細</th>
+              <th class="num">合計金額</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr>
+              <td colspan="5" class="muted">履歴データはありません</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </div>
@@ -354,8 +398,7 @@
   <script>
     // ★ここを自分のGASウェブアプリURLに書き換えてください
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwwPUmNH6xC4jPtodr4EcsC2R45AV1NF-bxJ23cH3nNqw0Wv-gRf4fYcaZS1aAFKxDc/exec';
-    const TAX_RATE = 0.1;
-    const STORAGE_KEY = 'invoice_app_passcode';
+    const STORAGE_KEY = 'sales_app_passcode';
 
     let products = [];
     let cart = [];
@@ -374,6 +417,7 @@
         sessionStorage.setItem(STORAGE_KEY, passcode);
       }
       loadProducts();
+      searchHistory();
     }
 
     function lockApp() {
@@ -383,6 +427,10 @@
       cart = [];
       renderProducts();
       renderCart();
+      renderBuyerSummaries([]);
+      renderHistory([]);
+      document.getElementById('historySummary').textContent = 'ロック中です。合言葉を入力して認証してください。';
+      document.getElementById('historyTotalSum').textContent = '';
       showStatus('ロックしました。再度合言葉を入力してください。');
     }
 
@@ -406,7 +454,7 @@
       }
 
       try {
-        const url = `${GAS_API_URL}?passcode=${encodeURIComponent(passcode)}`;
+        const url = `${GAS_API_URL}?passcode=${encodeURIComponent(passcode)}&action=products`;
         const res = await fetch(url, { method: 'GET' });
         const data = await res.json();
 
@@ -526,11 +574,9 @@
       }
 
       const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const tax = Math.floor(subtotal * TAX_RATE);
-      const total = subtotal + tax;
+      const total = subtotal;
 
       document.getElementById('subtotalText').textContent = yen(subtotal);
-      document.getElementById('taxText').textContent = yen(tax);
       document.getElementById('totalText').textContent = yen(total);
     }
 
@@ -541,9 +587,9 @@
         return;
       }
 
-      const clientName = document.getElementById('clientName').value.trim();
-      if (!clientName) {
-        showStatus('取引先名を入力してください。', true);
+      const buyerName = document.getElementById('buyerName').value.trim();
+      if (!buyerName) {
+        showStatus('購入者を入力してください。', true);
         return;
       }
       if (!cart.length) {
@@ -561,8 +607,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             passcode: passcode,
-            clientName: clientName,
-            taxRate: TAX_RATE,
+            buyerName: buyerName,
             items: cart
           })
         });
@@ -580,10 +625,12 @@
           products = data.products;
           renderProducts();
         }
-        renderInvoice(data.invoice);
         clearCart();
-        document.getElementById('clientName').value = '';
-        showStatus(`売上を確定しました（請求番号: ${data.invoice.invoiceNo}）。`);
+        document.getElementById('buyerName').value = '';
+        showStatus(`売上を確定しました（番号: ${data.order.invoiceNo} / 購入者: ${data.order.buyerName}）。`);
+
+        document.getElementById('historyBuyerInput').value = data.order.buyerName;
+        await searchHistory();
       } catch (err) {
         showStatus('送信エラー: ' + err.message, true);
       } finally {
@@ -591,22 +638,94 @@
       }
     }
 
-    function renderInvoice(inv) {
-      document.getElementById('invMeta').textContent =
-        `請求番号: ${inv.invoiceNo} ／ 発行日時: ${inv.date} ／ 宛先: ${inv.clientName} 御中`;
+    async function selectBuyerFromSummary(buyerName) {
+      document.getElementById('historyBuyerInput').value = buyerName;
+      await searchHistory();
+    }
 
-      document.getElementById('invItemsBody').innerHTML = inv.items.map(item =>
+    async function resetHistorySearch() {
+      document.getElementById('historyBuyerInput').value = '';
+      await searchHistory();
+    }
+
+    async function searchHistory() {
+      const passcode = getPasscode();
+      if (!passcode) {
+        document.getElementById('historySummary').textContent = '合言葉を入力して認証してください。';
+        return;
+      }
+
+      const buyer = document.getElementById('historyBuyerInput').value.trim();
+      document.getElementById('historySummary').textContent = '履歴・集計を検索中...';
+
+      try {
+        const url = `${GAS_API_URL}?passcode=${encodeURIComponent(passcode)}&action=history&buyer=${encodeURIComponent(buyer)}`;
+        const res = await fetch(url, { method: 'GET' });
+        const data = await res.json();
+
+        if (data.status === 'unauthorized') {
+          sessionStorage.removeItem(STORAGE_KEY);
+          renderBuyerSummaries([]);
+          renderHistory([]);
+          throw new Error(data.message || '合言葉が一致しません');
+        }
+        if (data.status !== 'success') {
+          throw new Error(data.message || '履歴の取得に失敗しました');
+        }
+
+        const summaries = data.buyerSummaries || [];
+        const orders = data.orders || [];
+        renderBuyerSummaries(summaries);
+        renderHistory(orders);
+
+        const label = buyer ? `購入者「${buyer}」の検索結果` : '全購入者の履歴';
+        document.getElementById('historySummary').textContent = `${label}：${orders.length}件表示（購入者${summaries.length}名）`;
+
+        const sumAmount = orders.reduce((acc, o) => acc + (Number(o.total) || 0), 0);
+        document.getElementById('historyTotalSum').textContent = orders.length ? `表示分合計: ${yen(sumAmount)}` : '';
+      } catch (err) {
+        document.getElementById('historySummary').textContent = '履歴検索エラー: ' + err.message;
+        document.getElementById('historyTotalSum').textContent = '';
+      }
+    }
+
+    function renderBuyerSummaries(summaries) {
+      const tbody = document.getElementById('buyerSummaryBody');
+      if (!summaries.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="muted">該当する購入者データはありません</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = summaries.map(s =>
         `<tr>
-          <td>${escapeHtml(item.name)}</td>
-          <td class="num">${yen(item.price)}</td>
-          <td class="num">${item.qty}</td>
-          <td class="num">${yen(item.lineTotal)}</td>
+          <td>${escapeHtml(s.buyerName)}</td>
+          <td class="num">${Number(s.orderCount || 0).toLocaleString('ja-JP')}回</td>
+          <td class="num">${yen(s.totalAmount)}</td>
+          <td class="num">
+            <button type="button" class="btn-secondary btn-sm" onclick="selectBuyerFromSummary('${escapeJsAttr(s.buyerName)}')">
+              履歴を表示
+            </button>
+          </td>
         </tr>`
       ).join('');
+    }
 
-      document.getElementById('invSubtotal').textContent = yen(inv.subtotal);
-      document.getElementById('invTax').textContent = yen(inv.tax);
-      document.getElementById('invTotal').textContent = yen(inv.total);
+    function renderHistory(orders) {
+      const tbody = document.getElementById('historyBody');
+      if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">該当する販売履歴はありません</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = orders.map(o =>
+        `<tr>
+          <td>${escapeHtml(o.invoiceNo)}</td>
+          <td>${escapeHtml(o.date)}</td>
+          <td>${escapeHtml(o.buyerName)}</td>
+          <td>${escapeHtml(o.detail)}</td>
+          <td class="num">${yen(o.total)}</td>
+        </tr>`
+      ).join('');
     }
 
     function escapeHtml(str) {
@@ -617,11 +736,18 @@
         .replace(/"/g, '&quot;');
     }
 
+    function escapeJsAttr(str) {
+      return String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'");
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const saved = sessionStorage.getItem(STORAGE_KEY);
       if (saved) {
         document.getElementById('passcodeInput').value = saved;
         loadProducts();
+        searchHistory();
       } else {
         renderProducts();
       }
