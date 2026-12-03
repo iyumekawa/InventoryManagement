@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>請求・在庫管理Webアプリ</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d0d7de;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --danger: #cf222e;
+      --success: #1a7f37;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .auth-bar input[type="password"] {
+      width: 190px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .row-form {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-top: 12px;
+    }
+    @media (max-width: 600px) {
+      .row-form { grid-template-columns: 1fr; }
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: #f6f8fa;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #eaeef2;
+    }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--border);
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: left;
+    }
+    th {
+      background: #f6f8fa;
+      font-weight: 600;
+    }
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary {
+      margin-top: 16px;
+      border-top: 2px solid var(--border);
+      padding-top: 12px;
+    }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-msg.ok {
+      display: block;
+      background: #dafbe1;
+      color: var(--success);
+      border: 1px solid #aceebb;
+    }
+    .status-msg.err {
+      display: block;
+      background: #ffebe9;
+      color: var(--danger);
+      border: 1px solid #ff8182;
+    }
+    .invoice-box {
+      margin-top: 20px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      background: #fafbfc;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #fff; }
+      .container {
+        display: block;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      .card { border: none; padding: 0; }
+      .invoice-box { border: 1px solid #000; background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>請求・在庫管理Webアプリ</h1>
+    <div class="auth-bar no-print">
+      <input type="password" id="passcodeInput" placeholder="合言葉を入力" autocomplete="off" />
+      <button type="button" class="btn-primary" onclick="authenticateAndLoad()">認証して読込</button>
+      <button type="button" class="btn-secondary" onclick="lockApp()">ロック</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 左カラム：販売入力＆カート計算 -->
+    <section class="card no-print">
+      <h2>1. 販売入力・請求計算</h2>
+
+      <div>
+        <label for="clientName">取引先名（必須）</label>
+        <input type="text" id="clientName" placeholder="例：株式会社サンプル" />
+      </div>
+
+      <div class="row-form">
+        <div>
+          <label for="productSelect">商品選択（現在庫を表示）</label>
+          <select id="productSelect">
+            <option value="">合言葉を入力して認証してください</option>
+          </select>
+        </div>
+        <div>
+          <label for="qtyInput">数量</label>
+          <input type="number" id="qtyInput" min="1" value="1" />
+        </div>
+        <div>
+          <button type="button" class="btn-primary" onclick="addItem()">明細に追加</button>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>商品名</th>
+            <th class="num">単価</th>
+            <th class="num">数量</th>
+            <th class="num">小計</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="cartBody">
+          <tr>
+            <td colspan="5" class="muted">商品が追加されていません</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="summary">
+        <div class="summary-line">
+          <span>小計（税抜）</span>
+          <span id="subtotalText">¥0</span>
+        </div>
+        <div class="summary-line">
+          <span>消費税（10%）</span>
+          <span id="taxText">¥0</span>
+        </div>
+        <div class="summary-total">
+          <span>請求合計（税込）</span>
+          <span id="totalText">¥0</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="submitBtn" class="btn-primary" onclick="submitOrder()">
+          売上確定（在庫減算・履歴保存）
+        </button>
+        <button type="button" class="btn-secondary" onclick="clearCart()">明細クリア</button>
+      </div>
+
+      <div id="statusMsg" class="status-msg"></div>
+    </section>
+
+    <!-- 右カラム：在庫一覧＆請求書プレビュー -->
+    <section class="card">
+      <h2>2. 現在の在庫一覧</h2>
+      <div class="muted">認証後にスプレッドシートの「商品マスタ」と同期します</div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>商品名</th>
+            <th class="num">単価</th>
+            <th class="num">在庫数</th>
+          </tr>
+        </thead>
+        <tbody id="stockBody">
+          <tr>
+            <td colspan="4" class="muted">未認証</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="invoice-box" id="invoicePreview">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <h3 style="margin:0; font-size:1rem;">請求書プレビュー</h3>
+          <button type="button" class="btn-secondary no-print" onclick="window.print()">印刷 / PDF保存</button>
+        </div>
+        <p class="muted" id="invMeta">未確定（売上確定後に請求番号と確定内容が反映されます）</p>
+        <table>
+          <thead>
+            <tr>
+              <th>品目</th>
+              <th class="num">単価</th>
+              <th class="num">数量</th>
+              <th class="num">金額</th>
+            </tr>
+          </thead>
+          <tbody id="invItemsBody">
+            <tr>
+              <td colspan="4" class="muted">明細なし</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="summary">
+          <div class="summary-line"><span>小計</span><span id="invSubtotal">¥0</span></div>
+          <div class="summary-line"><span>消費税</span><span id="invTax">¥0</span></div>
+          <div class="summary-total"><span>合計金額</span><span id="invTotal">¥0</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ★ここを自分のGASウェブアプリURLに書き換えてください
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwwPUmNH6xC4jPtodr4EcsC2R45AV1NF-bxJ23cH3nNqw0Wv-gRf4fYcaZS1aAFKxDc/exec';
+    const TAX_RATE = 0.1;
+    const STORAGE_KEY = 'invoice_app_passcode';
+
+    let products = [];
+    let cart = [];
+
+    const yen = (n) => '¥' + Number(n || 0).toLocaleString('ja-JP');
+
+    function getPasscode() {
+      const inputVal = document.getElementById('passcodeInput').value.trim();
+      if (inputVal) return inputVal;
+      return (sessionStorage.getItem(STORAGE_KEY) || '').trim();
+    }
+
+    function authenticateAndLoad() {
+      const passcode = document.getElementById('passcodeInput').value.trim();
+      if (passcode) {
+        sessionStorage.setItem(STORAGE_KEY, passcode);
+      }
+      loadProducts();
+    }
+
+    function lockApp() {
+      sessionStorage.removeItem(STORAGE_KEY);
+      document.getElementById('passcodeInput').value = '';
+      products = [];
+      cart = [];
+      renderProducts();
+      renderCart();
+      showStatus('ロックしました。再度合言葉を入力してください。');
+    }
+
+    function showStatus(message, isError = false) {
+      const el = document.getElementById('statusMsg');
+      if (!message) {
+        el.textContent = '';
+        el.className = 'status-msg';
+        return;
+      }
+      el.textContent = message;
+      el.className = 'status-msg ' + (isError ? 'err' : 'ok');
+    }
+
+    async function loadProducts() {
+      const passcode = getPasscode();
+      if (!passcode) {
+        renderProducts();
+        showStatus('合言葉を入力して「認証して読込」を押してください。', true);
+        return;
+      }
+
+      try {
+        const url = `${GAS_API_URL}?passcode=${encodeURIComponent(passcode)}`;
+        const res = await fetch(url, { method: 'GET' });
+        const data = await res.json();
+
+        if (data.status === 'unauthorized') {
+          sessionStorage.removeItem(STORAGE_KEY);
+          products = [];
+          renderProducts();
+          throw new Error(data.message || '合言葉が一致しません');
+        }
+        if (data.status !== 'success') {
+          throw new Error(data.message || '商品データの取得に失敗しました');
+        }
+
+        products = data.products || [];
+        renderProducts();
+        showStatus('認証に成功し、商品・在庫データを読み込みました。');
+      } catch (err) {
+        showStatus('読み込みエラー: ' + err.message, true);
+      }
+    }
+
+    function renderProducts() {
+      const select = document.getElementById('productSelect');
+      const stockBody = document.getElementById('stockBody');
+
+      if (!getPasscode()) {
+        select.innerHTML = '<option value="">合言葉を入力して認証してください</option>';
+        stockBody.innerHTML = '<tr><td colspan="4" class="muted">合言葉を入力して認証してください</td></tr>';
+        return;
+      }
+
+      if (!products.length) {
+        select.innerHTML = '<option value="">商品マスタが空です</option>';
+        stockBody.innerHTML = '<tr><td colspan="4" class="muted">商品データがありません</td></tr>';
+        return;
+      }
+
+      select.innerHTML = '<option value="">-- 商品を選択 --</option>' +
+        products.map(p =>
+          `<option value="${escapeHtml(p.name)}" ${p.stock <= 0 ? 'disabled' : ''}>` +
+          `${escapeHtml(p.name)}（${yen(p.price)} / 在庫: ${p.stock}）` +
+          `</option>`
+        ).join('');
+
+      stockBody.innerHTML = products.map(p =>
+        `<tr>
+          <td>${escapeHtml(p.id)}</td>
+          <td>${escapeHtml(p.name)}</td>
+          <td class="num">${yen(p.price)}</td>
+          <td class="num">${p.stock}</td>
+        </tr>`
+      ).join('');
+    }
+
+    function addItem() {
+      const name = document.getElementById('productSelect').value;
+      const qty = Math.floor(Number(document.getElementById('qtyInput').value) || 0);
+
+      if (!name) {
+        showStatus('商品を選択してください。', true);
+        return;
+      }
+      if (qty <= 0) {
+        showStatus('数量は1以上を入力してください。', true);
+        return;
+      }
+
+      const product = products.find(p => p.name === name);
+      if (!product) {
+        showStatus('選択した商品が見つかりません。', true);
+        return;
+      }
+
+      const existing = cart.find(c => c.name === name);
+      const nextQty = (existing ? existing.qty : 0) + qty;
+      if (nextQty > product.stock) {
+        showStatus(`「${name}」の在庫数を超えています（現在庫: ${product.stock}）。`, true);
+        return;
+      }
+
+      if (existing) {
+        existing.qty = nextQty;
+      } else {
+        cart.push({ name: product.name, price: product.price, qty: qty });
+      }
+
+      document.getElementById('qtyInput').value = 1;
+      renderCart();
+      showStatus('');
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const tbody = document.getElementById('cartBody');
+      if (!cart.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">商品が追加されていません</td></tr>';
+      } else {
+        tbody.innerHTML = cart.map((item, idx) => {
+          const lineTotal = item.price * item.qty;
+          return `<tr>
+            <td>${escapeHtml(item.name)}</td>
+            <td class="num">${yen(item.price)}</td>
+            <td class="num">${item.qty}</td>
+            <td class="num">${yen(lineTotal)}</td>
+            <td><button type="button" class="btn-danger" onclick="removeItem(${idx})">削除</button></td>
+          </tr>`;
+        }).join('');
+      }
+
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const tax = Math.floor(subtotal * TAX_RATE);
+      const total = subtotal + tax;
+
+      document.getElementById('subtotalText').textContent = yen(subtotal);
+      document.getElementById('taxText').textContent = yen(tax);
+      document.getElementById('totalText').textContent = yen(total);
+    }
+
+    async function submitOrder() {
+      const passcode = getPasscode();
+      if (!passcode) {
+        showStatus('合言葉を入力して認証してください。', true);
+        return;
+      }
+
+      const clientName = document.getElementById('clientName').value.trim();
+      if (!clientName) {
+        showStatus('取引先名を入力してください。', true);
+        return;
+      }
+      if (!cart.length) {
+        showStatus('明細に商品を1つ以上追加してください。', true);
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      showStatus('売上確定処理を実行中...');
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            passcode: passcode,
+            clientName: clientName,
+            taxRate: TAX_RATE,
+            items: cart
+          })
+        });
+        const data = await res.json();
+
+        if (data.status === 'unauthorized') {
+          sessionStorage.removeItem(STORAGE_KEY);
+          throw new Error(data.message || '合言葉が一致しません');
+        }
+        if (data.status !== 'success') {
+          throw new Error(data.message || '売上確定に失敗しました');
+        }
+
+        if (Array.isArray(data.products)) {
+          products = data.products;
+          renderProducts();
+        }
+        renderInvoice(data.invoice);
+        clearCart();
+        document.getElementById('clientName').value = '';
+        showStatus(`売上を確定しました（請求番号: ${data.invoice.invoiceNo}）。`);
+      } catch (err) {
+        showStatus('送信エラー: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderInvoice(inv) {
+      document.getElementById('invMeta').textContent =
+        `請求番号: ${inv.invoiceNo} ／ 発行日時: ${inv.date} ／ 宛先: ${inv.clientName} 御中`;
+
+      document.getElementById('invItemsBody').innerHTML = inv.items.map(item =>
+        `<tr>
+          <td>${escapeHtml(item.name)}</td>
+          <td class="num">${yen(item.price)}</td>
+          <td class="num">${item.qty}</td>
+          <td class="num">${yen(item.lineTotal)}</td>
+        </tr>`
+      ).join('');
+
+      document.getElementById('invSubtotal').textContent = yen(inv.subtotal);
+      document.getElementById('invTax').textContent = yen(inv.tax);
+      document.getElementById('invTotal').textContent = yen(inv.total);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        document.getElementById('passcodeInput').value = saved;
+        loadProducts();
+      } else {
+        renderProducts();
+      }
+    });
+  </script>
+</body>
+</html>
