@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ちゃむずわーかーず販売・在庫管理</title>
+  <title>販売・在庫管理Webアプリ</title>
   <style>
     :root {
       --bg: #eef4fb;
@@ -314,7 +314,7 @@
 </head>
 <body>
   <header>
-    <h1>ちゃむずわーかーず販売・在庫管理</h1>
+    <h1>販売・在庫管理Webアプリ</h1>
     <div class="auth-bar">
       <input type="password" id="passcodeInput" placeholder="合言葉を入力" autocomplete="off" />
       <button type="button" class="btn-primary" onclick="authenticateAndLoad()">認証して読込</button>
@@ -336,7 +336,7 @@
           <div class="field-hint">選ぶと右の購入者欄に自動入力されます</div>
         </div>
         <div>
-          <label for="buyerName">購入者（新規は手入力）※必須</label>
+          <label for="buyerName">購入者（新規は手入力・必須）</label>
           <input
             type="text"
             id="buyerName"
@@ -853,7 +853,7 @@
       tbody.innerHTML = summaries.map(s =>
         `<tr>
           <td>${escapeHtml(s.buyerName)}</td>
-          <td class="num">${Number(s.orderCount || 0).toLocaleString('ja-JP')}回</td>
+          <td class="num">${Number(s.orderCount || 0).toLocaleString('en-US')}回</td>
           <td class="num">${yen(s.totalAmount)}</td>
           <td class="num">
             <button type="button" class="btn-secondary btn-sm" onclick="selectBuyerFromSummary('${escapeJsAttr(s.buyerName)}')">
