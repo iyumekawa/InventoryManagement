@@ -6,37 +6,50 @@
   <title>販売・在庫管理Webアプリ</title>
   <style>
     :root {
-      --bg: #f6f8fa;
+      --bg: #eef4fb;
       --card: #ffffff;
-      --text: #1f2328;
-      --muted: #656d76;
-      --border: #d0d7de;
-      --primary: #0969da;
-      --primary-hover: #0550ae;
-      --danger: #cf222e;
-      --success: #1a7f37;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dbe4f0;
+      --soft: #f4f8fd;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+      --shadow: 0 10px 28px rgba(37, 99, 235, 0.07);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
-      background: var(--bg);
+      background: linear-gradient(180deg, #f3f7fc 0%, var(--bg) 100%);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
+      min-height: 100vh;
     }
     header {
-      background: var(--card);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+      padding: 16px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
     }
     header h1 {
       margin: 0;
       font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
     }
     .auth-bar {
       display: flex;
@@ -46,15 +59,21 @@
     }
     .auth-bar input[type="password"] {
       width: 190px;
-      padding: 7px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      padding: 9px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-pill);
       font-size: 0.9rem;
+      background: var(--soft);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .auth-bar input[type="password"]:focus {
+      border-color: var(--primary);
       background: #fff;
     }
     .container {
       max-width: 1160px;
-      margin: 24px auto;
+      margin: 24px auto 40px;
       padding: 0 16px;
       display: grid;
       grid-template-columns: 1.25fr 1fr;
@@ -68,15 +87,31 @@
     }
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1.5px dashed var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
     }
     .card h2 {
       margin: 0 0 16px;
       font-size: 1.05rem;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
+      border-bottom: 1.5px dashed var(--border);
+      padding-bottom: 10px;
+    }
+    .card-header-row h2 {
+      margin: 0;
+      border-bottom: none;
+      padding-bottom: 0;
     }
     label {
       display: block;
@@ -86,18 +121,38 @@
     }
     input[type="text"], input[type="number"], select {
       width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
       font-size: 0.95rem;
+      background: var(--soft);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--primary);
       background: #fff;
+    }
+    .buyer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .buyer-grid { grid-template-columns: 1fr; }
+    }
+    .field-hint {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
     }
     .row-form {
       display: grid;
       grid-template-columns: 2fr 1fr auto;
       gap: 10px;
       align-items: end;
-      margin-top: 12px;
+      margin-top: 14px;
     }
     .search-form {
       display: flex;
@@ -114,12 +169,15 @@
     }
     button {
       cursor: pointer;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 8px 13px;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-pill);
+      padding: 9px 16px;
       font-size: 0.88rem;
       font-weight: 600;
-      transition: background 0.15s;
+      transition: background 0.15s, transform 0.08s;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.98);
     }
     button:disabled {
       opacity: 0.5;
@@ -133,43 +191,51 @@
       background: var(--primary-hover);
     }
     .btn-secondary {
-      background: #f6f8fa;
+      background: var(--soft);
       color: var(--text);
       border-color: var(--border);
     }
     .btn-secondary:hover:not(:disabled) {
-      background: #eaeef2;
+      background: #e6effa;
     }
     .btn-danger {
-      background: transparent;
+      background: var(--danger-bg);
       color: var(--danger);
-      border-color: var(--border);
-      padding: 4px 8px;
+      border-color: #fecaca;
+      padding: 5px 11px;
       font-size: 0.8rem;
     }
     .btn-sm {
-      padding: 4px 9px;
+      padding: 5px 12px;
       font-size: 0.8rem;
     }
     .table-wrap {
       overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-top: 12px;
+      background: #fff;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 12px;
+      margin-top: 0;
       font-size: 0.9rem;
     }
     th, td {
       border-bottom: 1px solid var(--border);
-      padding: 8px 6px;
+      padding: 10px 10px;
       text-align: left;
       vertical-align: middle;
     }
+    tr:last-child td {
+      border-bottom: none;
+    }
     th {
-      background: #f6f8fa;
+      background: var(--soft);
       font-weight: 600;
       white-space: nowrap;
+      color: #334155;
     }
     .num {
       text-align: right;
@@ -178,8 +244,10 @@
     }
     .summary {
       margin-top: 16px;
-      border-top: 2px solid var(--border);
-      padding-top: 12px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
     }
     .summary-line {
       display: flex;
@@ -194,7 +262,8 @@
       font-weight: 700;
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px dashed var(--border);
+      border-top: 1.5px dashed var(--border);
+      color: var(--primary);
     }
     .actions {
       margin-top: 16px;
@@ -204,22 +273,29 @@
     }
     .status-msg {
       margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 6px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
       font-size: 0.9rem;
       display: none;
     }
     .status-msg.ok {
       display: block;
-      background: #dafbe1;
+      background: var(--success-bg);
       color: var(--success);
-      border: 1px solid #aceebb;
+      border: 1px solid #bbf7d0;
     }
     .status-msg.err {
       display: block;
-      background: #ffebe9;
+      background: var(--danger-bg);
       color: var(--danger);
-      border: 1px solid #ff8182;
+      border: 1px solid #fecaca;
+    }
+    .collapsible-body {
+      display: none;
+      margin-top: 8px;
+    }
+    .collapsible-body.open {
+      display: block;
     }
     .history-meta {
       margin-top: 12px;
@@ -251,9 +327,24 @@
     <section class="card">
       <h2>1. 販売入力・金額計算</h2>
 
-      <div>
-        <label for="buyerName">購入者（必須）</label>
-        <input type="text" id="buyerName" placeholder="例：逆流いるちゃむ" />
+      <div class="buyer-grid">
+        <div>
+          <label for="pastBuyerSelect">過去の購入者から選択</label>
+          <select id="pastBuyerSelect" onchange="onSelectPastBuyer()">
+            <option value="">-- 過去購入者を選択 --</option>
+          </select>
+          <div class="field-hint">選ぶと右の購入者欄に自動入力されます</div>
+        </div>
+        <div>
+          <label for="buyerName">購入者（新規は手入力・必須）</label>
+          <input
+            type="text"
+            id="buyerName"
+            placeholder="例：逆流いるちゃむ"
+            oninput="onBuyerInputChange()"
+          />
+          <div class="field-hint">新規購入者はこちらに直接入力してください</div>
+        </div>
       </div>
 
       <div class="row-form">
@@ -335,75 +426,91 @@
       </div>
     </section>
 
-    <!-- 下部全幅：購入者別 販売履歴検索＆集計サマリー -->
+    <!-- 下部全幅：購入者別 販売履歴検索＆集計サマリー（デフォルトは折りたたみ） -->
     <section class="card full-width">
-      <h2>3. 購入者別 販売履歴の検索・集計サマリー</h2>
-      <div class="search-form">
-        <input
-          type="text"
-          id="historyBuyerInput"
-          placeholder="購入者名を入力（空欄で全件対象）"
-          onkeydown="if (event.key === 'Enter') searchHistory();"
-        />
-        <button type="button" class="btn-primary" onclick="searchHistory()">履歴を検索</button>
-        <button type="button" class="btn-secondary" onclick="resetHistorySearch()">全件表示</button>
+      <div class="card-header-row">
+        <h2>3. 購入者別 販売履歴の検索・集計サマリー</h2>
+        <button
+          type="button"
+          id="toggleHistoryBtn"
+          class="btn-secondary btn-sm"
+          aria-expanded="false"
+          onclick="toggleHistorySection()"
+        >
+          開く
+        </button>
       </div>
+      <div class="muted">普段は折りたたんでいます。必要なときだけ「開く」を押して表示できます。</div>
 
-      <h3 style="margin: 18px 0 6px; font-size: 0.98rem;">購入者別 集計サマリー（累計金額順）</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>購入者</th>
-              <th class="num">購入回数</th>
-              <th class="num">累計金額</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="buyerSummaryBody">
-            <tr>
-              <td colspan="4" class="muted">集計データはありません</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div id="historySectionBody" class="collapsible-body">
+        <div class="search-form" style="margin-top: 14px;">
+          <input
+            type="text"
+            id="historyBuyerInput"
+            placeholder="購入者名を入力（空欄で全件対象）"
+            onkeydown="if (event.key === 'Enter') searchHistory();"
+          />
+          <button type="button" class="btn-primary" onclick="searchHistory()">履歴を検索</button>
+          <button type="button" class="btn-secondary" onclick="resetHistorySearch()">全件表示</button>
+        </div>
 
-      <h3 style="margin: 22px 0 6px; font-size: 0.98rem;">販売履歴一覧（最新100件）</h3>
-      <div class="history-meta">
-        <span id="historySummary" class="muted">合言葉認証後に「履歴を検索」を押してください。</span>
-        <span id="historyTotalSum" style="font-weight:700;"></span>
-      </div>
+        <h3 style="margin: 18px 0 6px; font-size: 0.98rem;">購入者別 集計サマリー（累計金額順）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>購入者</th>
+                <th class="num">購入回数</th>
+                <th class="num">累計金額</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="buyerSummaryBody">
+              <tr>
+                <td colspan="4" class="muted">集計データはありません</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>請求番号</th>
-              <th>販売日時</th>
-              <th>購入者</th>
-              <th>明細</th>
-              <th class="num">合計金額</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody">
-            <tr>
-              <td colspan="5" class="muted">履歴データはありません</td>
-            </tr>
-          </tbody>
-        </table>
+        <h3 style="margin: 22px 0 6px; font-size: 0.98rem;">販売履歴一覧（最新100件）</h3>
+        <div class="history-meta">
+          <span id="historySummary" class="muted">合言葉認証後に「履歴を検索」を押してください。</span>
+          <span id="historyTotalSum" style="font-weight:700;"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>販売日時</th>
+                <th>取引先名</th>
+                <th>購入商品</th>
+                <th>商品名×単価</th>
+                <th class="num">請求合計</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr>
+                <td colspan="5" class="muted">履歴データはありません</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
 
   <script>
-    // ★ここを自分のGASウェブアプリURLに書き換えてください
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxxcTvJge-g2gQApLRsk1Wnci3wKwXjgueXq7GGj7gs53xgNSgNUb6QYwtB1X7jLDBP/exec';
     const STORAGE_KEY = 'sales_app_passcode';
 
     let products = [];
     let cart = [];
+    let allBuyers = [];
+    let isHistoryOpen = false;
 
-    const yen = (n) => '¥' + Number(n || 0).toLocaleString('ja-JP');
+    const yen = (n) => '¥' + Math.round(Number(n) || 0).toLocaleString('en-US');
 
     function getPasscode() {
       const inputVal = document.getElementById('passcodeInput').value.trim();
@@ -411,13 +518,52 @@
       return (sessionStorage.getItem(STORAGE_KEY) || '').trim();
     }
 
-    function authenticateAndLoad() {
+    function toggleHistorySection(forceOpen = null) {
+      isHistoryOpen = typeof forceOpen === 'boolean' ? forceOpen : !isHistoryOpen;
+      const bodyEl = document.getElementById('historySectionBody');
+      const btnEl = document.getElementById('toggleHistoryBtn');
+
+      bodyEl.classList.toggle('open', isHistoryOpen);
+      btnEl.textContent = isHistoryOpen ? '閉じる' : '開く';
+      btnEl.setAttribute('aria-expanded', String(isHistoryOpen));
+
+      if (isHistoryOpen && getPasscode()) {
+        searchHistory();
+      }
+    }
+
+    function renderPastBuyerOptions(buyers) {
+      const select = document.getElementById('pastBuyerSelect');
+      const currentBuyer = document.getElementById('buyerName').value.trim();
+      allBuyers = Array.isArray(buyers) ? buyers : [];
+
+      select.innerHTML = '<option value="">-- 過去購入者を選択 --</option>' +
+        allBuyers.map(name =>
+          `<option value="${escapeHtml(name)}" ${name === currentBuyer ? 'selected' : ''}>${escapeHtml(name)}</option>`
+        ).join('');
+    }
+
+    function onSelectPastBuyer() {
+      const select = document.getElementById('pastBuyerSelect');
+      const buyerInput = document.getElementById('buyerName');
+      if (select.value) {
+        buyerInput.value = select.value;
+      }
+    }
+
+    function onBuyerInputChange() {
+      const val = document.getElementById('buyerName').value.trim();
+      const select = document.getElementById('pastBuyerSelect');
+      select.value = allBuyers.includes(val) ? val : '';
+    }
+
+    async function authenticateAndLoad() {
       const passcode = document.getElementById('passcodeInput').value.trim();
       if (passcode) {
         sessionStorage.setItem(STORAGE_KEY, passcode);
       }
-      loadProducts();
-      searchHistory();
+      await loadProducts();
+      await searchHistory(true);
     }
 
     function lockApp() {
@@ -425,6 +571,8 @@
       document.getElementById('passcodeInput').value = '';
       products = [];
       cart = [];
+      allBuyers = [];
+      renderPastBuyerOptions([]);
       renderProducts();
       renderCart();
       renderBuyerSummaries([]);
@@ -589,7 +737,7 @@
 
       const buyerName = document.getElementById('buyerName').value.trim();
       if (!buyerName) {
-        showStatus('購入者を入力してください。', true);
+        showStatus('購入者を入力または選択してください。', true);
         return;
       }
       if (!cart.length) {
@@ -627,10 +775,10 @@
         }
         clearCart();
         document.getElementById('buyerName').value = '';
-        showStatus(`売上を確定しました（番号: ${data.order.invoiceNo} / 購入者: ${data.order.buyerName}）。`);
+        document.getElementById('pastBuyerSelect').value = '';
+        showStatus(`売上を確定しました（購入者: ${data.order.buyerName} / 合計: ${yen(data.order.total)}）。`);
 
-        document.getElementById('historyBuyerInput').value = data.order.buyerName;
-        await searchHistory();
+        await searchHistory(true);
       } catch (err) {
         showStatus('送信エラー: ' + err.message, true);
       } finally {
@@ -640,6 +788,7 @@
 
     async function selectBuyerFromSummary(buyerName) {
       document.getElementById('historyBuyerInput').value = buyerName;
+      toggleHistorySection(true);
       await searchHistory();
     }
 
@@ -648,7 +797,7 @@
       await searchHistory();
     }
 
-    async function searchHistory() {
+    async function searchHistory(silentIfClosed = false) {
       const passcode = getPasscode();
       if (!passcode) {
         document.getElementById('historySummary').textContent = '合言葉を入力して認証してください。';
@@ -656,7 +805,9 @@
       }
 
       const buyer = document.getElementById('historyBuyerInput').value.trim();
-      document.getElementById('historySummary').textContent = '履歴・集計を検索中...';
+      if (!silentIfClosed || isHistoryOpen) {
+        document.getElementById('historySummary').textContent = '履歴・集計を検索中...';
+      }
 
       try {
         const url = `${GAS_API_URL}?passcode=${encodeURIComponent(passcode)}&action=history&buyer=${encodeURIComponent(buyer)}`;
@@ -665,6 +816,7 @@
 
         if (data.status === 'unauthorized') {
           sessionStorage.removeItem(STORAGE_KEY);
+          renderPastBuyerOptions([]);
           renderBuyerSummaries([]);
           renderHistory([]);
           throw new Error(data.message || '合言葉が一致しません');
@@ -672,6 +824,8 @@
         if (data.status !== 'success') {
           throw new Error(data.message || '履歴の取得に失敗しました');
         }
+
+        renderPastBuyerOptions(data.allBuyers || []);
 
         const summaries = data.buyerSummaries || [];
         const orders = data.orders || [];
@@ -719,10 +873,10 @@
 
       tbody.innerHTML = orders.map(o =>
         `<tr>
-          <td>${escapeHtml(o.invoiceNo)}</td>
           <td>${escapeHtml(o.date)}</td>
           <td>${escapeHtml(o.buyerName)}</td>
-          <td>${escapeHtml(o.detail)}</td>
+          <td>${escapeHtml(o.purchasedItems)}</td>
+          <td>${escapeHtml(o.unitPriceDetails)}</td>
           <td class="num">${yen(o.total)}</td>
         </tr>`
       ).join('');
@@ -747,7 +901,7 @@
       if (saved) {
         document.getElementById('passcodeInput').value = saved;
         loadProducts();
-        searchHistory();
+        searchHistory(true);
       } else {
         renderProducts();
       }
