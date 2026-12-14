@@ -167,6 +167,15 @@
       .row-form { grid-template-columns: 1fr; }
       .search-form input[type="text"] { max-width: 100%; }
     }
+    .restock-box {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1.5px dashed var(--border);
+    }
+    .restock-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+    }
     button {
       cursor: pointer;
       border: 1.5px solid transparent;
@@ -402,7 +411,7 @@
       <div id="statusMsg" class="status-msg"></div>
     </section>
 
-    <!-- 右カラム：在庫一覧 -->
+    <!-- 右カラム：在庫一覧＆在庫補充 -->
     <section class="card">
       <h2>2. 現在の在庫一覧</h2>
       <div class="muted">認証後にスプレッドシートの「商品マスタ」と同期します</div>
@@ -422,6 +431,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="restock-box">
+        <h3>在庫補充（現在庫に加算）</h3>
+        <div class="muted">ランダムBOX（特典・単品）を補充すると、共有在庫の両方に反映されます</div>
+        <div class="row-form">
+          <div>
+            <label for="restockProductSelect">補充する商品</label>
+            <select id="restockProductSelect">
+              <option value="">合言葉を入力して認証してください</option>
+            </select>
+          </div>
+          <div>
+            <label for="restockQtyInput">追加数</label>
+            <input type="number" id="restockQtyInput" min="1" value="1" />
+          </div>
+          <div>
+            <button type="button" id="restockBtn" class="btn-primary">在庫を補充</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -499,7 +528,7 @@
   </div>
 
   <script>
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbylrS-eK8_uagPXT2F4KxvFdFkRQXxqPNm7WZrfiBlJk9WEg6eQ2DSmFLgP_T76WAst/exec';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxMTIeK11RebkH1anIAzLX9CWjaZkj4xkGkT41Zy_Spn2KxhdwlNB-M-EASi_D1wtXZ/exec';
     const STORAGE_KEY = 'sales_app_passcode';
 
     // 在庫を共有する商品名リスト
@@ -650,16 +679,19 @@
 
     function renderProducts() {
       const select = document.getElementById('productSelect');
+      const restockSelect = document.getElementById('restockProductSelect');
       const stockBody = document.getElementById('stockBody');
 
       if (!getPasscode()) {
         select.innerHTML = '<option value="">合言葉を入力して認証してください</option>';
+        restockSelect.innerHTML = '<option value="">合言葉を入力して認証してください</option>';
         stockBody.innerHTML = '<tr><td colspan="4" class="muted">合言葉を入力して認証してください</td></tr>';
         return;
       }
 
       if (!products.length) {
         select.innerHTML = '<option value="">商品マスタが空です</option>';
+        restockSelect.innerHTML = '<option value="">商品マスタが空です</option>';
         stockBody.innerHTML = '<tr><td colspan="4" class="muted">商品データがありません</td></tr>';
         return;
       }
@@ -677,6 +709,16 @@
             '</option>';
         }).join('');
 
+      restockSelect.innerHTML = '<option value="">-- 補充する商品を選択 --</option>' +
+        products.map(function(p) {
+          const shared = isSharedRandomBox(p.name);
+          const effectiveStock = shared ? sharedBoxStock : p.stock;
+          const stockLabel = shared ? ('共有在庫: ' + effectiveStock) : ('在庫: ' + effectiveStock);
+          return '<option value="' + escapeHtml(p.name) + '">' +
+            escapeHtml(p.name) + '（' + stockLabel + '）' +
+            '</option>';
+        }).join('');
+
       stockBody.innerHTML = products.map(function(p) {
         const shared = isSharedRandomBox(p.name);
         const effectiveStock = shared ? sharedBoxStock : p.stock;
@@ -688,6 +730,70 @@
           '<td class="num">' + escapeHtml(stockText) + '</td>' +
           '</tr>';
       }).join('');
+    }
+
+    async function restockProduct() {
+      const passcode = getPasscode();
+      if (!passcode) {
+        showStatus('合言葉を入力して認証してください。', true);
+        return;
+      }
+
+      const name = document.getElementById('restockProductSelect').value;
+      const addQty = Math.floor(Number(document.getElementById('restockQtyInput').value) || 0);
+
+      if (!name) {
+        showStatus('補充する商品を選択してください。', true);
+        return;
+      }
+      if (addQty <= 0) {
+        showStatus('補充数量は1以上を入力してください。', true);
+        return;
+      }
+
+      const btn = document.getElementById('restockBtn');
+      btn.disabled = true;
+      showStatus('在庫補充処理を実行中...', false);
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            passcode: passcode,
+            mode: 'restock',
+            name: name,
+            addQty: addQty
+          })
+        });
+        const data = await res.json();
+
+        if (data.status === 'unauthorized') {
+          sessionStorage.removeItem(STORAGE_KEY);
+          throw new Error(data.message || '合言葉が一致しません');
+        }
+        if (data.status !== 'success') {
+          throw new Error(data.message || '在庫補充に失敗しました');
+        }
+
+        if (Array.isArray(data.products)) {
+          products = data.products;
+          renderProducts();
+        }
+        document.getElementById('restockQtyInput').value = 1;
+
+        const info = data.restock || {};
+        const sharedNote = info.isShared ? '（ランダムBOX共有在庫）' : '';
+        showStatus(
+          '「' + (info.name || name) + '」' + sharedNote + ' を +' + (info.addQty || addQty) +
+          ' 補充しました（現在庫: ' + info.newStock + '）。',
+          false
+        );
+      } catch (err) {
+        showStatus('在庫補充エラー: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function addItem() {
@@ -798,6 +904,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             passcode: passcode,
+            mode: 'order',
             buyerName: buyerName,
             items: cart
           })
@@ -937,6 +1044,7 @@
       document.getElementById('pastBuyerSelect').addEventListener('change', onSelectPastBuyer);
       document.getElementById('buyerName').addEventListener('input', onBuyerInputChange);
       document.getElementById('addItemBtn').addEventListener('click', addItem);
+      document.getElementById('restockBtn').addEventListener('click', restockProduct);
       document.getElementById('submitBtn').addEventListener('click', submitOrder);
       document.getElementById('clearCartBtn').addEventListener('click', clearCart);
       document.getElementById('toggleHistoryBtn').addEventListener('click', function() {
