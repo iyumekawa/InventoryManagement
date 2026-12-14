@@ -258,9 +258,7 @@
       border-radius: var(--radius-md);
       padding: 14px 16px;
     }
-    .summary-line {
-      display: flex;
-      justify-content: space-between;
+    .summary-billing {
       margin-bottom: 6px;
       font-size: 0.95rem;
       font-weight: 600;
@@ -333,6 +331,7 @@
   </header>
 
   <div class="container">
+    <!-- 左カラム：販売入力＆金額計算 -->
     <section class="card">
       <h2>1. 販売入力・金額計算</h2>
 
@@ -391,9 +390,7 @@
       </div>
 
       <div class="summary">
-        <div class="summary-line">
-          <span>請求名：ちゃむずわーかーず</span>
-        </div>
+        <div id="billingNameText" class="summary-billing">請求名：ちゃむずわーかーず</div>
         <div class="summary-total">
           <span>合計金額</span>
           <span id="totalText">¥0</span>
@@ -410,6 +407,7 @@
       <div id="statusMsg" class="status-msg"></div>
     </section>
 
+    <!-- 右カラム：在庫一覧＆在庫補充 -->
     <section class="card">
       <h2>2. 現在の在庫一覧</h2>
       <div class="muted">認証後にスプレッドシートの「商品マスタ」と同期します</div>
@@ -452,6 +450,7 @@
       </div>
     </section>
 
+    <!-- 下部全幅：購入者別 販売履歴検索＆集計サマリー（デフォルトは折りたたみ） -->
     <section class="card full-width">
       <div class="card-header-row">
         <h2>3. 購入者別 販売履歴の検索・集計サマリー</h2>
@@ -676,4 +675,82 @@
 
     function renderProducts() {
       const select = document.getElementById('productSelect');
-      const restockSelect = document.getElementById('restockProduct
+      const restockSelect = document.getElementById('restockProductSelect');
+      const stockBody = document.getElementById('stockBody');
+
+      if (!getPasscode()) {
+        select.innerHTML = '<option value="">合言葉を入力して認証してください</option>';
+        restockSelect.innerHTML = '<option value="">合言葉を入力して認証してください</option>';
+        stockBody.innerHTML = '<tr><td colspan="4" class="muted">合言葉を入力して認証してください</td></tr>';
+        return;
+      }
+
+      if (!products.length) {
+        select.innerHTML = '<option value="">商品マスタが空です</option>';
+        restockSelect.innerHTML = '<option value="">商品マスタが空です</option>';
+        stockBody.innerHTML = '<tr><td colspan="4" class="muted">商品データがありません</td></tr>';
+        return;
+      }
+
+      const sharedBoxStock = getSharedRandomBoxStock();
+
+      select.innerHTML = '<option value="">-- 商品を選択 --</option>' +
+        products.map(function(p) {
+          const shared = isSharedRandomBox(p.name);
+          const effectiveStock = shared ? sharedBoxStock : p.stock;
+          const disabled = effectiveStock <= 0 ? 'disabled' : '';
+          return '<option value="' + escapeHtml(p.name) + '" ' + disabled + '>' +
+            escapeHtml(p.name) +
+            '</option>';
+        }).join('');
+
+      restockSelect.innerHTML = '<option value="">-- 補充する商品を選択 --</option>' +
+        products.map(function(p) {
+          const shared = isSharedRandomBox(p.name);
+          const effectiveStock = shared ? sharedBoxStock : p.stock;
+          const stockLabel = shared ? ('共有在庫: ' + effectiveStock) : ('在庫: ' + effectiveStock);
+          return '<option value="' + escapeHtml(p.name) + '">' +
+            escapeHtml(p.name) + '（' + stockLabel + '）' +
+            '</option>';
+        }).join('');
+
+      stockBody.innerHTML = products.map(function(p) {
+        const shared = isSharedRandomBox(p.name);
+        const effectiveStock = shared ? sharedBoxStock : p.stock;
+        const stockText = shared ? (effectiveStock + ' (共有)') : String(effectiveStock);
+        return '<tr>' +
+          '<td>' + escapeHtml(p.id) + '</td>' +
+          '<td>' + escapeHtml(p.name) + '</td>' +
+          '<td class="num">' + yen(p.price) + '</td>' +
+          '<td class="num">' + escapeHtml(stockText) + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    async function restockProduct() {
+      const passcode = getPasscode();
+      if (!passcode) {
+        showStatus('合言葉を入力して認証してください。', true);
+        return;
+      }
+
+      const name = document.getElementById('restockProductSelect').value;
+      const addQty = Math.floor(Number(document.getElementById('restockQtyInput').value) || 0);
+
+      if (!name) {
+        showStatus('補充する商品を選択してください。', true);
+        return;
+      }
+      if (addQty <= 0) {
+        showStatus('補充数量は1以上を入力してください。', true);
+        return;
+      }
+
+      const btn = document.getElementById('restockBtn');
+      btn.disabled = true;
+      showStatus('在庫補充処理を実行中...', false);
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: {
