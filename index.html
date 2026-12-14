@@ -528,7 +528,7 @@
   </div>
 
   <script>
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxMTIeK11RebkH1anIAzLX9CWjaZkj4xkGkT41Zy_Spn2KxhdwlNB-M-EASi_D1wtXZ/exec';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbz3VdLV7U9yQ4RY1GEvyQkfMXnP99T7eQXrKeuGA9Njw576yMTanXfuN3Z97kwvJtw4/exec';
     const STORAGE_KEY = 'sales_app_passcode';
 
     // 在庫を共有する商品名リスト
@@ -1003,4 +1003,85 @@
         return '<tr>' +
           '<td>' + escapeHtml(s.buyerName) + '</td>' +
           '<td class="num">' + Number(s.orderCount || 0).toLocaleString('en-US') + '回</td>' +
-          '<td class="num">'
+          '<td class="num">' + yen(s.totalAmount) + '</td>' +
+          '<td class="num">' +
+          '<button type="button" class="btn-secondary btn-sm" data-buyer-name="' + escapeHtml(s.buyerName) + '">履歴を表示</button>' +
+          '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    function renderHistory(orders) {
+      const tbody = document.getElementById('historyBody');
+      if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">該当する販売履歴はありません</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = orders.map(function(o) {
+        return '<tr>' +
+          '<td>' + escapeHtml(o.date) + '</td>' +
+          '<td>' + escapeHtml(o.buyerName) + '</td>' +
+          '<td>' + escapeHtml(o.purchasedItems) + '</td>' +
+          '<td>' + escapeHtml(o.unitPriceDetails) + '</td>' +
+          '<td class="num">' + yen(o.total) + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('authBtn').addEventListener('click', authenticateAndLoad);
+      document.getElementById('lockBtn').addEventListener('click', lockApp);
+      document.getElementById('pastBuyerSelect').addEventListener('change', onSelectPastBuyer);
+      document.getElementById('buyerName').addEventListener('input', onBuyerInputChange);
+      document.getElementById('addItemBtn').addEventListener('click', addItem);
+      document.getElementById('restockBtn').addEventListener('click', restockProduct);
+      document.getElementById('submitBtn').addEventListener('click', submitOrder);
+      document.getElementById('clearCartBtn').addEventListener('click', clearCart);
+      document.getElementById('toggleHistoryBtn').addEventListener('click', function() {
+        toggleHistorySection();
+      });
+      document.getElementById('searchHistoryBtn').addEventListener('click', function() {
+        searchHistory(false);
+      });
+      document.getElementById('resetHistoryBtn').addEventListener('click', resetHistorySearch);
+      document.getElementById('historyBuyerInput').addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+          searchHistory(false);
+        }
+      });
+
+      document.getElementById('cartBody').addEventListener('click', function(event) {
+        const btn = event.target.closest('[data-remove-index]');
+        if (btn) {
+          removeItem(Number(btn.getAttribute('data-remove-index')));
+        }
+      });
+
+      document.getElementById('buyerSummaryBody').addEventListener('click', function(event) {
+        const btn = event.target.closest('[data-buyer-name]');
+        if (btn) {
+          selectBuyerFromSummary(btn.getAttribute('data-buyer-name'));
+        }
+      });
+
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        document.getElementById('passcodeInput').value = saved;
+        loadProducts();
+        searchHistory(true);
+      } else {
+        renderProducts();
+      }
+    });
+  </script>
+</body>
+</html>
