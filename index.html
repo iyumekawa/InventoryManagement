@@ -481,15 +481,15 @@
 
         <div class="table-wrap">
           <table>
-　　　　　　<thead>
-            <tr>
-              <th>販売日時</th>
-              <th>購入者</th>
-              <th>商品名×個数</th>
-              <th>商品名×単価</th>
-              <th class="num">請求合計</th>
-            </tr>
-         　 </thead>
+            <thead>
+              <tr>
+                <th>販売日時</th>
+                <th>購入者</th>
+                <th>商品名×個数</th>
+                <th>商品名×単価</th>
+                <th class="num">請求合計</th>
+              </tr>
+            </thead>
             <tbody id="historyBody">
               <tr>
                 <td colspan="5" class="muted">履歴データはありません</td>
@@ -505,12 +505,28 @@
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwvl9f69wFXlP0fVTSUtdJKa95OavPB5zJBMXZSZAmTOxPQwI-CYgse-w9VR-As0n6n/exec';
     const STORAGE_KEY = 'sales_app_passcode';
 
+    // 「【特典】ランダムBOX」と「〖単品〗ランダムBOX」の在庫を共有管理する
+    const SHARED_RANDOM_BOX_NAMES = [
+      '【特典】ランダムBOX',
+      '〖単品〗ランダムBOX'
+    ];
+
     let products = [];
     let cart = [];
     let allBuyers = [];
     let isHistoryOpen = false;
 
     const yen = (n) => '¥' + Math.round(Number(n) || 0).toLocaleString('en-US');
+
+    function isSharedRandomBox(name) {
+      return SHARED_RANDOM_BOX_NAMES.includes(String(name || '').trim());
+    }
+
+    function getSharedRandomBoxStock() {
+      const matched = products.filter(p => isSharedRandomBox(p.name));
+      if (!matched.length) return 0;
+      return Math.max(...matched.map(p => Number(p.stock) || 0));
+    }
 
     function getPasscode() {
       const inputVal = document.getElementById('passcodeInput').value.trim();
@@ -521,391 +537,4 @@
     function toggleHistorySection(forceOpen = null) {
       isHistoryOpen = typeof forceOpen === 'boolean' ? forceOpen : !isHistoryOpen;
       const bodyEl = document.getElementById('historySectionBody');
-      const btnEl = document.getElementById('toggleHistoryBtn');
-
-      bodyEl.classList.toggle('open', isHistoryOpen);
-      btnEl.textContent = isHistoryOpen ? '閉じる' : '開く';
-      btnEl.setAttribute('aria-expanded', String(isHistoryOpen));
-
-      if (isHistoryOpen && getPasscode()) {
-        searchHistory();
-      }
-    }
-
-    function renderPastBuyerOptions(buyers) {
-      const select = document.getElementById('pastBuyerSelect');
-      const currentBuyer = document.getElementById('buyerName').value.trim();
-      allBuyers = Array.isArray(buyers) ? buyers : [];
-
-      select.innerHTML = '<option value="">-- 過去購入者を選択 --</option>' +
-        allBuyers.map(name =>
-          `<option value="${escapeHtml(name)}" ${name === currentBuyer ? 'selected' : ''}>${escapeHtml(name)}</option>`
-        ).join('');
-    }
-
-    function onSelectPastBuyer() {
-      const select = document.getElementById('pastBuyerSelect');
-      const buyerInput = document.getElementById('buyerName');
-      if (select.value) {
-        buyerInput.value = select.value;
-      }
-    }
-
-    function onBuyerInputChange() {
-      const val = document.getElementById('buyerName').value.trim();
-      const select = document.getElementById('pastBuyerSelect');
-      select.value = allBuyers.includes(val) ? val : '';
-    }
-
-    async function authenticateAndLoad() {
-      const passcode = document.getElementById('passcodeInput').value.trim();
-      if (passcode) {
-        sessionStorage.setItem(STORAGE_KEY, passcode);
-      }
-      await loadProducts();
-      await searchHistory(true);
-    }
-
-    function lockApp() {
-      sessionStorage.removeItem(STORAGE_KEY);
-      document.getElementById('passcodeInput').value = '';
-      products = [];
-      cart = [];
-      allBuyers = [];
-      renderPastBuyerOptions([]);
-      renderProducts();
-      renderCart();
-      renderBuyerSummaries([]);
-      renderHistory([]);
-      document.getElementById('historySummary').textContent = 'ロック中です。合言葉を入力して認証してください。';
-      document.getElementById('historyTotalSum').textContent = '';
-      showStatus('ロックしました。再度合言葉を入力してください。');
-    }
-
-    function showStatus(message, isError = false) {
-      const el = document.getElementById('statusMsg');
-      if (!message) {
-        el.textContent = '';
-        el.className = 'status-msg';
-        return;
-      }
-      el.textContent = message;
-      el.className = 'status-msg ' + (isError ? 'err' : 'ok');
-    }
-
-    async function loadProducts() {
-      const passcode = getPasscode();
-      if (!passcode) {
-        renderProducts();
-        showStatus('合言葉を入力して「認証して読込」を押してください。', true);
-        return;
-      }
-
-      try {
-        const url = `${GAS_API_URL}?passcode=${encodeURIComponent(passcode)}&action=products`;
-        const res = await fetch(url, { method: 'GET' });
-        const data = await res.json();
-
-        if (data.status === 'unauthorized') {
-          sessionStorage.removeItem(STORAGE_KEY);
-          products = [];
-          renderProducts();
-          throw new Error(data.message || '合言葉が一致しません');
-        }
-        if (data.status !== 'success') {
-          throw new Error(data.message || '商品データの取得に失敗しました');
-        }
-
-        products = data.products || [];
-        renderProducts();
-        showStatus('認証に成功し、商品・在庫データを読み込みました。');
-      } catch (err) {
-        showStatus('読み込みエラー: ' + err.message, true);
-      }
-    }
-
-    function renderProducts() {
-      const select = document.getElementById('productSelect');
-      const stockBody = document.getElementById('stockBody');
-
-      if (!getPasscode()) {
-        select.innerHTML = '<option value="">合言葉を入力して認証してください</option>';
-        stockBody.innerHTML = '<tr><td colspan="4" class="muted">合言葉を入力して認証してください</td></tr>';
-        return;
-      }
-
-      if (!products.length) {
-        select.innerHTML = '<option value="">商品マスタが空です</option>';
-        stockBody.innerHTML = '<tr><td colspan="4" class="muted">商品データがありません</td></tr>';
-        return;
-      }
-
-      select.innerHTML = '<option value="">-- 商品を選択 --</option>' +
-        products.map(p =>
-          `<option value="${escapeHtml(p.name)}" ${p.stock <= 0 ? 'disabled' : ''}>` +
-          `${escapeHtml(p.name)}（${yen(p.price)} / 在庫: ${p.stock}）` +
-          `</option>`
-        ).join('');
-
-      stockBody.innerHTML = products.map(p =>
-        `<tr>
-          <td>${escapeHtml(p.id)}</td>
-          <td>${escapeHtml(p.name)}</td>
-          <td class="num">${yen(p.price)}</td>
-          <td class="num">${p.stock}</td>
-        </tr>`
-      ).join('');
-    }
-
-    function addItem() {
-      const name = document.getElementById('productSelect').value;
-      const qty = Math.floor(Number(document.getElementById('qtyInput').value) || 0);
-
-      if (!name) {
-        showStatus('商品を選択してください。', true);
-        return;
-      }
-      if (qty <= 0) {
-        showStatus('数量は1以上を入力してください。', true);
-        return;
-      }
-
-      const product = products.find(p => p.name === name);
-      if (!product) {
-        showStatus('選択した商品が見つかりません。', true);
-        return;
-      }
-
-      const existing = cart.find(c => c.name === name);
-      const nextQty = (existing ? existing.qty : 0) + qty;
-      if (nextQty > product.stock) {
-        showStatus(`「${name}」の在庫数を超えています（現在庫: ${product.stock}）。`, true);
-        return;
-      }
-
-      if (existing) {
-        existing.qty = nextQty;
-      } else {
-        cart.push({ name: product.name, price: product.price, qty: qty });
-      }
-
-      document.getElementById('qtyInput').value = 1;
-      renderCart();
-      showStatus('');
-    }
-
-    function removeItem(index) {
-      cart.splice(index, 1);
-      renderCart();
-    }
-
-    function clearCart() {
-      cart = [];
-      renderCart();
-    }
-
-    function renderCart() {
-      const tbody = document.getElementById('cartBody');
-      if (!cart.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="muted">商品が追加されていません</td></tr>';
-      } else {
-        tbody.innerHTML = cart.map((item, idx) => {
-          const lineTotal = item.price * item.qty;
-          return `<tr>
-            <td>${escapeHtml(item.name)}</td>
-            <td class="num">${yen(item.price)}</td>
-            <td class="num">${item.qty}</td>
-            <td class="num">${yen(lineTotal)}</td>
-            <td><button type="button" class="btn-danger" onclick="removeItem(${idx})">削除</button></td>
-          </tr>`;
-        }).join('');
-      }
-
-      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const total = subtotal;
-
-      document.getElementById('subtotalText').textContent = yen(subtotal);
-      document.getElementById('totalText').textContent = yen(total);
-    }
-
-    async function submitOrder() {
-      const passcode = getPasscode();
-      if (!passcode) {
-        showStatus('合言葉を入力して認証してください。', true);
-        return;
-      }
-
-      const buyerName = document.getElementById('buyerName').value.trim();
-      if (!buyerName) {
-        showStatus('購入者を入力または選択してください。', true);
-        return;
-      }
-      if (!cart.length) {
-        showStatus('明細に商品を1つ以上追加してください。', true);
-        return;
-      }
-
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      showStatus('売上確定処理を実行中...');
-
-      try {
-        const res = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            passcode: passcode,
-            buyerName: buyerName,
-            items: cart
-          })
-        });
-        const data = await res.json();
-
-        if (data.status === 'unauthorized') {
-          sessionStorage.removeItem(STORAGE_KEY);
-          throw new Error(data.message || '合言葉が一致しません');
-        }
-        if (data.status !== 'success') {
-          throw new Error(data.message || '売上確定に失敗しました');
-        }
-
-        if (Array.isArray(data.products)) {
-          products = data.products;
-          renderProducts();
-        }
-        clearCart();
-        document.getElementById('buyerName').value = '';
-        document.getElementById('pastBuyerSelect').value = '';
-        showStatus(`売上を確定しました（購入者: ${data.order.buyerName} / 合計: ${yen(data.order.total)}）。`);
-
-        await searchHistory(true);
-      } catch (err) {
-        showStatus('送信エラー: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function selectBuyerFromSummary(buyerName) {
-      document.getElementById('historyBuyerInput').value = buyerName;
-      toggleHistorySection(true);
-      await searchHistory();
-    }
-
-    async function resetHistorySearch() {
-      document.getElementById('historyBuyerInput').value = '';
-      await searchHistory();
-    }
-
-    async function searchHistory(silentIfClosed = false) {
-      const passcode = getPasscode();
-      if (!passcode) {
-        document.getElementById('historySummary').textContent = '合言葉を入力して認証してください。';
-        return;
-      }
-
-      const buyer = document.getElementById('historyBuyerInput').value.trim();
-      if (!silentIfClosed || isHistoryOpen) {
-        document.getElementById('historySummary').textContent = '履歴・集計を検索中...';
-      }
-
-      try {
-        const url = `${GAS_API_URL}?passcode=${encodeURIComponent(passcode)}&action=history&buyer=${encodeURIComponent(buyer)}`;
-        const res = await fetch(url, { method: 'GET' });
-        const data = await res.json();
-
-        if (data.status === 'unauthorized') {
-          sessionStorage.removeItem(STORAGE_KEY);
-          renderPastBuyerOptions([]);
-          renderBuyerSummaries([]);
-          renderHistory([]);
-          throw new Error(data.message || '合言葉が一致しません');
-        }
-        if (data.status !== 'success') {
-          throw new Error(data.message || '履歴の取得に失敗しました');
-        }
-
-        renderPastBuyerOptions(data.allBuyers || []);
-
-        const summaries = data.buyerSummaries || [];
-        const orders = data.orders || [];
-        renderBuyerSummaries(summaries);
-        renderHistory(orders);
-
-        const label = buyer ? `購入者「${buyer}」の検索結果` : '全購入者の履歴';
-        document.getElementById('historySummary').textContent = `${label}：${orders.length}件表示（購入者${summaries.length}名）`;
-
-        const sumAmount = orders.reduce((acc, o) => acc + (Number(o.total) || 0), 0);
-        document.getElementById('historyTotalSum').textContent = orders.length ? `表示分合計: ${yen(sumAmount)}` : '';
-      } catch (err) {
-        document.getElementById('historySummary').textContent = '履歴検索エラー: ' + err.message;
-        document.getElementById('historyTotalSum').textContent = '';
-      }
-    }
-
-    function renderBuyerSummaries(summaries) {
-      const tbody = document.getElementById('buyerSummaryBody');
-      if (!summaries.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="muted">該当する購入者データはありません</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = summaries.map(s =>
-        `<tr>
-          <td>${escapeHtml(s.buyerName)}</td>
-          <td class="num">${Number(s.orderCount || 0).toLocaleString('en-US')}回</td>
-          <td class="num">${yen(s.totalAmount)}</td>
-          <td class="num">
-            <button type="button" class="btn-secondary btn-sm" onclick="selectBuyerFromSummary('${escapeJsAttr(s.buyerName)}')">
-              履歴を表示
-            </button>
-          </td>
-        </tr>`
-      ).join('');
-    }
-
-    function renderHistory(orders) {
-      const tbody = document.getElementById('historyBody');
-      if (!orders.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="muted">該当する販売履歴はありません</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = orders.map(o =>
-        `<tr>
-          <td>${escapeHtml(o.date)}</td>
-          <td>${escapeHtml(o.buyerName)}</td>
-          <td>${escapeHtml(o.purchasedItems)}</td>
-          <td>${escapeHtml(o.unitPriceDetails)}</td>
-          <td class="num">${yen(o.total)}</td>
-        </tr>`
-      ).join('');
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escapeJsAttr(str) {
-      return String(str)
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'");
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        document.getElementById('passcodeInput').value = saved;
-        loadProducts();
-        searchHistory(true);
-      } else {
-        renderProducts();
-      }
-    });
-  </script>
-</body>
-</html>
+      const
